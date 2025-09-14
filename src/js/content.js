@@ -1,3 +1,5 @@
+let pageContent = '';
+
 /**
  * Tries to extract the main content of the page.
  * Heuristic: <article> -> <main> -> <body>
@@ -16,28 +18,30 @@ function getPageContent() {
 }
 
 /**
- * Sends the extracted content to the background script.
+ * Extracts and truncates the page content.
  */
-function sendContent() {
+function capturePageContent() {
     let content = getPageContent();
-
-    // Basic truncation to avoid sending huge amounts of text
-    // A more sophisticated tokenizer would be better for LLMs.
     const maxLength = 4000;
     if (content && content.length > maxLength) {
         content = content.substring(0, maxLength) + '... (truncated)';
     }
-
-    if (content) {
-        chrome.runtime.sendMessage({ action: 'sendPageContent', content: content });
-    }
+    pageContent = content;
 }
 
-// Send content when the script is first injected.
+// Capture the content as soon as the DOM is ready.
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', sendContent);
+    document.addEventListener('DOMContentLoaded', capturePageContent);
 } else {
-    sendContent();
+    capturePageContent();
 }
 
-// TODO: Implement a MutationObserver to watch for DOM changes and send updates.
+// Listen for requests from the background script.
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === 'requestContent') {
+        // Send the captured content back to the background script.
+        chrome.runtime.sendMessage({ action: 'sendPageContent', content: pageContent });
+    }
+});
+
+// TODO: Implement a MutationObserver to watch for DOM changes and update pageContent.

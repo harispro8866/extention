@@ -41,3 +41,6 @@ chrome.runtime.onMessage.addListener(({ action, content }) => {
         displaySuggestions(suggestions);
     }
 });
+
+// Request content from the content script via the background script when the side panel is opened.
+chrome.runtime.sendMessage({ action: 'requestContent' });
